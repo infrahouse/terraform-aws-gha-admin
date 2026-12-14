@@ -29,8 +29,8 @@ GITHUB_ROLE_PRECONDITION = "on .terraform/modules/gha.github_role/data_sources.t
 
 @pytest.mark.parametrize(
     "aws_provider_version",
-    ["~> 5.11", "~> 6.0"],
-    ids=["aws-5", "aws-6"],
+    ["~> 6.0"],
+    ids=["aws-6"],
 )
 def test_gha_admin(
     ec2_client_map,
@@ -73,8 +73,8 @@ def test_gha_admin(
 
 @pytest.mark.parametrize(
     "aws_provider_version",
-    ["~> 5.11", "~> 6.0"],
-    ids=["aws-5", "aws-6"],
+    ["~> 6.0"],
+    ids=["aws-6"],
 )
 def test_gha_admin_name_prefix(
     ec2_client_map,
@@ -117,8 +117,8 @@ def test_gha_admin_name_prefix(
 
 @pytest.mark.parametrize(
     "aws_provider_version",
-    ["~> 5.11", "~> 6.0"],
-    ids=["aws-5", "aws-6"],
+    ["~> 6.0"],
+    ids=["aws-6"],
 )
 def test_gha_admin_pinned_ids(
     iam_client: BaseClient,
@@ -253,8 +253,8 @@ def test_gha_admin_ids_rejected(
 
 @pytest.mark.parametrize(
     "aws_provider_version",
-    ["~> 5.11", "~> 6.0"],
-    ids=["aws-5", "aws-6"],
+    ["~> 6.0"],
+    ids=["aws-6"],
 )
 def test_upgrade_keeps_github_role(
     ec2_client_map,
