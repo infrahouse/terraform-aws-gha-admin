@@ -4,6 +4,7 @@ from os import path as osp
 from subprocess import CalledProcessError, run
 
 import pytest
+from botocore.client import BaseClient
 from pytest_infrahouse import terraform_apply
 
 from tests.conftest import (
@@ -116,13 +117,15 @@ def test_gha_admin_name_prefix(
     ids=["aws-5", "aws-6"],
 )
 def test_gha_admin_pinned_ids(
-    ec2_client_map,
-    iam_client,
+    iam_client: BaseClient,
     aws_provider_version: str,
 ) -> None:
     """
     With gh_org_id and gh_repo_id set, the GitHub role's immutable subject pattern
     pins both IDs instead of wildcards, and the legacy pattern stays as it is.
+
+    :param iam_client: boto3 IAM client in the test account.
+    :param aws_provider_version: Version constraint for the hashicorp/aws provider.
     """
     terraform_module_dir = osp.join(TERRAFORM_ROOT_DIR, "gha-admin")
     cleanup_dot_terraform(terraform_module_dir)
@@ -152,7 +155,7 @@ def test_gha_admin_pinned_ids(
         LOG.error("STDERR: %s", err.stderr)
         if TRACE_TERRAFORM:
             LOG.info("Check output in files tf-apply-trace.txt, tf-destroy-trace.txt.")
-        sys.exit(1)
+        raise
 
 
 @pytest.mark.parametrize(
