@@ -2,6 +2,7 @@ import json
 import sys
 from os import path as osp
 from subprocess import CalledProcessError, run
+from typing import List, Optional
 
 import pytest
 from botocore.client import BaseClient
@@ -21,6 +22,9 @@ from tests.conftest import (
 # The last release that created the GitHub role itself instead of through the github-role module.
 PREVIOUS_RELEASE = "4.1.0"
 REGISTRY_SOURCE = "registry.infrahouse.com/infrahouse/gha-admin/aws"
+# Where Terraform says a check ran: this module's validation rules, or github-role's precondition.
+THIS_MODULE_VALIDATION = "This was checked by the validation rule at ../../variables.tf"
+GITHUB_ROLE_PRECONDITION = "on .terraform/modules/gha.github_role/data_sources.tf"
 
 
 @pytest.mark.parametrize(
@@ -156,6 +160,95 @@ def test_gha_admin_pinned_ids(
         if TRACE_TERRAFORM:
             LOG.info("Check output in files tf-apply-trace.txt, tf-destroy-trace.txt.")
         raise
+
+
+@pytest.mark.parametrize(
+    "gh_org_id, gh_repo_id, expected_errors",
+    [
+        (
+            "foo-org",
+            None,
+            [
+                "gh_org_id must be the numeric ID of the organization, not its name.",
+                THIS_MODULE_VALIDATION,
+            ],
+        ),
+        (
+            "121984263",
+            "foo-repo",
+            [
+                "gh_repo_id must be the numeric ID of the repository, not its name.",
+                THIS_MODULE_VALIDATION,
+            ],
+        ),
+        (
+            None,
+            "1491975477",
+            [
+                "gh_repo_id is set but gh_org_id is not.",
+                GITHUB_ROLE_PRECONDITION,
+            ],
+        ),
+    ],
+    ids=["org-name", "repo-name", "repo-without-org"],
+)
+def test_gha_admin_ids_rejected(
+    gh_org_id: Optional[str],
+    gh_repo_id: Optional[str],
+    expected_errors: List[str],
+) -> None:
+    """
+    A gh_org_id or gh_repo_id that isn't a numeric ID fails this module's validation, and a
+    gh_repo_id without gh_org_id fails github-role's precondition. Either way the plan fails,
+    so nothing is applied. github-role validates the IDs too, with the same message for
+    gh_repo_id, so each case also checks where Terraform says the check ran.
+
+    :param gh_org_id: Value for the module's gh_org_id, or None to leave it null.
+    :param gh_repo_id: Value for the module's gh_repo_id, or None to leave it null.
+    :param expected_errors: Texts the plan's error output must contain.
+    """
+    terraform_module_dir = osp.join(TERRAFORM_ROOT_DIR, "gha-admin")
+    cleanup_dot_terraform(terraform_module_dir)
+    # The checks don't depend on the provider version, so one is enough.
+    update_terraform_tf(terraform_module_dir, "~> 6.0")
+    id_vars = [
+        f"-var={name}={value}"
+        for name, value in [("gh_org_id", gh_org_id), ("gh_repo_id", gh_repo_id)]
+        if value is not None
+    ]
+    try:
+        run(
+            ["terraform", "init", "-input=false", "-no-color"],
+            cwd=terraform_module_dir,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+    except CalledProcessError as err:
+        LOG.error(err)
+        LOG.info("STDOUT: %s", err.stdout)
+        LOG.error("STDERR: %s", err.stderr)
+        raise
+    plan = run(
+        [
+            "terraform",
+            "plan",
+            "-input=false",
+            "-no-color",
+            "-var-file=terraform.tfvars",
+            *id_vars,
+        ],
+        cwd=terraform_module_dir,
+        capture_output=True,
+        text=True,
+    )
+    LOG.info("STDOUT: %s", plan.stdout)
+    LOG.info("STDERR: %s", plan.stderr)
+    assert plan.returncode != 0
+    # Terraform wraps diagnostic text, so compare with whitespace collapsed.
+    errors = " ".join(plan.stderr.split())
+    for expected_error in expected_errors:
+        assert expected_error in errors
 
 
 @pytest.mark.parametrize(
