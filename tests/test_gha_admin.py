@@ -162,6 +162,34 @@ def test_gha_admin_pinned_ids(
         raise
 
 
+@pytest.fixture(scope="module")
+def gha_admin_initialized() -> str:
+    """
+    Initialize the gha-admin test root module once, with hashicorp/aws ``~> 6.0``, for the
+    plan-only cases of test_gha_admin_ids_rejected. They only plan, so they can share one
+    ``terraform init``. No other test touches the directory while they run, one after another.
+
+    :return: Path to the initialized test root module.
+    """
+    terraform_module_dir = osp.join(TERRAFORM_ROOT_DIR, "gha-admin")
+    cleanup_dot_terraform(terraform_module_dir)
+    update_terraform_tf(terraform_module_dir, "~> 6.0")
+    try:
+        run(
+            ["terraform", "init", "-input=false", "-no-color"],
+            cwd=terraform_module_dir,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+    except CalledProcessError as err:
+        LOG.error(err)
+        LOG.info("STDOUT: %s", err.stdout)
+        LOG.error("STDERR: %s", err.stderr)
+        raise
+    return terraform_module_dir
+
+
 @pytest.mark.parametrize(
     "gh_org_id, gh_repo_id, expected_errors",
     [
@@ -193,6 +221,7 @@ def test_gha_admin_pinned_ids(
     ids=["org-name", "repo-name", "repo-without-org"],
 )
 def test_gha_admin_ids_rejected(
+    gha_admin_initialized: str,
     gh_org_id: Optional[str],
     gh_repo_id: Optional[str],
     expected_errors: List[str],
@@ -203,32 +232,16 @@ def test_gha_admin_ids_rejected(
     so nothing is applied. github-role validates the IDs too, with the same message for
     gh_repo_id, so each case also checks where Terraform says the check ran.
 
+    :param gha_admin_initialized: Path to the initialized test root module.
     :param gh_org_id: Value for the module's gh_org_id, or None to leave it null.
     :param gh_repo_id: Value for the module's gh_repo_id, or None to leave it null.
     :param expected_errors: Texts the plan's error output must contain.
     """
-    terraform_module_dir = osp.join(TERRAFORM_ROOT_DIR, "gha-admin")
-    cleanup_dot_terraform(terraform_module_dir)
-    # The checks don't depend on the provider version, so one is enough.
-    update_terraform_tf(terraform_module_dir, "~> 6.0")
     id_vars = [
         f"-var={name}={value}"
         for name, value in [("gh_org_id", gh_org_id), ("gh_repo_id", gh_repo_id)]
         if value is not None
     ]
-    try:
-        run(
-            ["terraform", "init", "-input=false", "-no-color"],
-            cwd=terraform_module_dir,
-            check=True,
-            capture_output=True,
-            text=True,
-        )
-    except CalledProcessError as err:
-        LOG.error(err)
-        LOG.info("STDOUT: %s", err.stdout)
-        LOG.error("STDERR: %s", err.stderr)
-        raise
     plan = run(
         [
             "terraform",
@@ -238,7 +251,7 @@ def test_gha_admin_ids_rejected(
             "-var-file=terraform.tfvars",
             *id_vars,
         ],
-        cwd=terraform_module_dir,
+        cwd=gha_admin_initialized,
         capture_output=True,
         text=True,
     )
