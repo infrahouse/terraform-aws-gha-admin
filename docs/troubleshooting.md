@@ -74,7 +74,7 @@ Error: Not authorized to perform sts:AssumeRoleWithWebIdentity
 **Cause**: The GitHub Actions workflow's OIDC token doesn't match the trust policy on the
 GitHub role. Common reasons:
 
-1. Wrong organization or repository name in the module configuration
+1. Wrong organization or repository name, or a wrong `gh_org_id` or `gh_repo_id`, in the module configuration
 2. The `id-token: write` permission is missing from the workflow
 3. The workflow is running from a fork
 4. The repository gets GitHub's immutable subject claims (`repo:<org>@<org_id>/<repo>@<repo_id>:...`), and the
@@ -92,7 +92,8 @@ GitHub role. Common reasons:
      contents: read
    ```
 3. OIDC authentication does not work from forked repositories by default
-4. Upgrade the module: later versions trust both forms of the subject claim
+4. Upgrade the module: later versions trust both forms of the subject claim. Set `gh_org_id` and `gh_repo_id`
+   too, so the immutable pattern pins the IDs: see [Configuration](configuration.md#gh_org_id-and-gh_repo_id)
 
 ### Error: Not authorized to perform sts:AssumeRole
 
