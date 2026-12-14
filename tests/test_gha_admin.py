@@ -115,6 +115,51 @@ def test_gha_admin_name_prefix(
     ["~> 5.11", "~> 6.0"],
     ids=["aws-5", "aws-6"],
 )
+def test_gha_admin_pinned_ids(
+    ec2_client_map,
+    iam_client,
+    aws_provider_version: str,
+) -> None:
+    """
+    With gh_org_id and gh_repo_id set, the GitHub role's immutable subject pattern
+    pins both IDs instead of wildcards, and the legacy pattern stays as it is.
+    """
+    terraform_module_dir = osp.join(TERRAFORM_ROOT_DIR, "gha-admin")
+    cleanup_dot_terraform(terraform_module_dir)
+    update_terraform_tf(terraform_module_dir, aws_provider_version)
+    try:
+        with terraform_apply(
+            terraform_module_dir,
+            json_output=True,
+            var_file="terraform-ids.tfvars",
+            enable_trace=TRACE_TERRAFORM,
+        ) as tf_out:
+            assert (
+                tf_out["github_role_arn"]["value"]
+                == f"arn:aws:iam::{TEST_ACCOUNT}:role/ih-tf-foo-repo-github"
+            )
+            assert_github_trust(
+                iam_client,
+                "ih-tf-foo-repo-github",
+                "foo-org",
+                "foo-repo",
+                gh_org_id="121984263",
+                gh_repo_id="1491975477",
+            )
+    except CalledProcessError as err:
+        LOG.error(err)
+        LOG.info("STDOUT: %s", err.stdout)
+        LOG.error("STDERR: %s", err.stderr)
+        if TRACE_TERRAFORM:
+            LOG.info("Check output in files tf-apply-trace.txt, tf-destroy-trace.txt.")
+        sys.exit(1)
+
+
+@pytest.mark.parametrize(
+    "aws_provider_version",
+    ["~> 5.11", "~> 6.0"],
+    ids=["aws-5", "aws-6"],
+)
 def test_upgrade_keeps_github_role(
     ec2_client_map,
     iam_client,

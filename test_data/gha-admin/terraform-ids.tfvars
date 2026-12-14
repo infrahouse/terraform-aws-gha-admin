@@ -1,0 +1,5 @@
+environment = "development"
+gh_org_name = "foo-org"
+gh_org_id   = "121984263"
+repo_name   = "foo-repo"
+gh_repo_id  = "1491975477"
