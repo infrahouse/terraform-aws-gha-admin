@@ -95,6 +95,43 @@ variable "gh_org_name" {
   }
 }
 
+variable "gh_org_id" {
+  description = <<-EOT
+    Numeric ID of the GitHub organization, e.g. `121984263` for `infrahouse`: `gh api orgs/<gh_org_name> --jq .id`.
+    Passed to the github-role module, which pins it in the immutable subject pattern of the GitHub role's trust.
+    Leave it `null` to keep the organization ID a wildcard, as earlier releases did. A wildcard ID also matches "/", "@"
+    and ":", so set both gh_org_id and gh_repo_id for a repository that gets GitHub's immutable subject.
+  EOT
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.gh_org_id == null ? true : can(regex("^[1-9][0-9]*$", var.gh_org_id))
+    error_message = <<-EOT
+      gh_org_id must be the numeric ID of the organization, not its name. Find it with
+      "gh api orgs/<gh_org_name> --jq .id", or leave gh_org_id null. Got: ${jsonencode(var.gh_org_id)}
+    EOT
+  }
+}
+
+variable "gh_repo_id" {
+  description = <<-EOT
+    Numeric ID of the repository: `gh api repos/<gh_org_name>/<repo_name> --jq .id`. Requires gh_org_id.
+    Passed to the github-role module, which pins it in the immutable subject pattern of the GitHub role's trust.
+    Leave it `null` to keep the repository ID a wildcard, as earlier releases did.
+  EOT
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.gh_repo_id == null ? true : can(regex("^[1-9][0-9]*$", var.gh_repo_id))
+    error_message = <<-EOT
+      gh_repo_id must be the numeric ID of the repository, not its name. Find it with
+      "gh api repos/<gh_org_name>/<repo_name> --jq .id", or leave gh_repo_id null. Got: ${jsonencode(var.gh_repo_id)}
+    EOT
+  }
+}
+
 variable "max_session_duration" {
   description = "Maximum session duration (in seconds) that you want to set for the specified role."
   type        = number
