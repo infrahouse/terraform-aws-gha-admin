@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file.
 
+## [4.3.0] - 2026-12-15
+
+### Documentation
+
+- Document gh_org_id and gh_repo_id
+
+### Features
+
+- Pin the organization and repository IDs in the GitHub role's trust
+
+### Testing
+
+- Cover a GitHub role with pinned organization and repository IDs
+- Re-raise Terraform errors in test_gha_admin_pinned_ids
+- Check that the plan rejects invalid GitHub IDs
+- Run the tests with hashicorp/aws 6 only
+- Share one terraform init across the rejected-ID cases
+
 ## [4.2.0] - 2026-10-09
 
 ### Bug Fixes
