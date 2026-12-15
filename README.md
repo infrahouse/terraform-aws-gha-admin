@@ -137,7 +137,7 @@ Pass a custom `admin_policy_name` to restrict permissions according to your secu
 
 | Name | Source | Version |
 |------|--------|---------|
-| <a name="module_github_role"></a> [github\_role](#module\_github\_role) | registry.infrahouse.com/infrahouse/github-role/aws | 1.5.0 |
+| <a name="module_github_role"></a> [github\_role](#module\_github\_role) | registry.infrahouse.com/infrahouse/github-role/aws | 1.7.1 |
 | <a name="module_state-manager"></a> [state-manager](#module\_state-manager) | infrahouse/state-manager/aws | 1.5.0 |
 
 ## Resources
@@ -163,7 +163,9 @@ Pass a custom `admin_policy_name` to restrict permissions according to your secu
 | <a name="input_allow_assume_all_roles"></a> [allow\_assume\_all\_roles](#input\_allow\_assume\_all\_roles) | If true the -github role may assume all possible roles. | `bool` | `false` | no |
 | <a name="input_allowed_arns"></a> [allowed\_arns](#input\_allowed\_arns) | A list of ARNs `ih-tf-{var.repo_name}-github` is allowed to assume<br/>besides `ih-tf-{var.repo_name}-admin` and `ih-tf-{var.repo_name}-state-manager` roles. | `list(string)` | `[]` | no |
 | <a name="input_environment"></a> [environment](#input\_environment) | Environment name (e.g., development, staging, production). | `string` | n/a | yes |
+| <a name="input_gh_org_id"></a> [gh\_org\_id](#input\_gh\_org\_id) | Numeric ID of the GitHub organization, e.g. `121984263` for `infrahouse`: `gh api orgs/<gh_org_name> --jq .id`.<br/>Passed to the github-role module, which pins it in the immutable subject pattern of the GitHub role's trust.<br/>Leave it `null` to keep the organization ID a wildcard, as earlier releases did. A wildcard ID also matches "/", "@"<br/>and ":", so set both gh\_org\_id and gh\_repo\_id for a repository that gets GitHub's immutable subject. | `string` | `null` | no |
 | <a name="input_gh_org_name"></a> [gh\_org\_name](#input\_gh\_org\_name) | GitHub organization name. | `string` | n/a | yes |
+| <a name="input_gh_repo_id"></a> [gh\_repo\_id](#input\_gh\_repo\_id) | Numeric ID of the repository: `gh api repos/<gh_org_name>/<repo_name> --jq .id`. Requires gh\_org\_id.<br/>Passed to the github-role module, which pins it in the immutable subject pattern of the GitHub role's trust.<br/>Leave it `null` to keep the repository ID a wildcard, as earlier releases did. | `string` | `null` | no |
 | <a name="input_max_session_duration"></a> [max\_session\_duration](#input\_max\_session\_duration) | Maximum session duration (in seconds) that you want to set for the specified role. | `number` | `43200` | no |
 | <a name="input_name_prefix"></a> [name\_prefix](#input\_name\_prefix) | Optional disambiguator inserted into all role names (admin, github, state-manager).<br/>Set this when two environments share an AWS account — most commonly when multiple<br/>environments write their state-manager role to the same tfstates account. Leave empty<br/>for the single-environment-per-account default; existing role names are preserved.<br/>Positioned left of repo\_name so it survives truncation to IAM's 64-char limit. | `string` | `""` | no |
 | <a name="input_repo_name"></a> [repo\_name](#input\_repo\_name) | Repository name in GitHub. Without the organization part. | `string` | n/a | yes |

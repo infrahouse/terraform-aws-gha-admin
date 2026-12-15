@@ -149,6 +149,26 @@ trusted_arn_patterns = [
     contain an auto-generated suffix that changes whenever the permission set is recreated,
     which would break exact-match trust policies.
 
+### `gh_org_id` and `gh_repo_id`
+
+- **Type**: `string`
+- **Default**: `null`
+- **Description**: Numeric IDs of the GitHub organization and the repository. The GitHub role's trust
+  allows the immutable subject claim `repo:<org>@<org_id>/<repo>@<repo_id>:*`; with both IDs set it
+  pins them there, and left `null` they stay wildcards. `gh_repo_id` requires `gh_org_id`.
+
+```hcl
+gh_org_id  = "121984263"  # gh api orgs/<gh_org_name> --jq .id
+gh_repo_id = "1491975477" # gh api repos/<gh_org_name>/<repo_name> --jq .id
+```
+
+!!! warning
+    Set both for a repository that gets GitHub's immutable subject claims (mandatory for repositories
+    created, renamed or transferred since 2026-07-15). In a `StringLike` pattern, a wildcard ID also
+    matches `/`, `@` and `:`, so `repo:<org>@*/<repo>@*:*` can match a token from another repository
+    in the organization, for example one with a crafted environment name. The legacy
+    `repo:<org>/<repo>:*` pattern is trusted either way.
+
 ### `max_session_duration`
 
 - **Type**: `number`

@@ -26,6 +26,8 @@ module "gha" {
   }
   environment               = var.environment
   gh_org_name               = var.gh_org_name
+  gh_org_id                 = var.gh_org_id
+  gh_repo_id                = var.gh_repo_id
   name_prefix               = var.name_prefix
   repo_name                 = var.repo_name
   state_bucket              = aws_s3_bucket.pytest.bucket

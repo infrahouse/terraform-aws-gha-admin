@@ -1,13 +1,17 @@
-# The github-role module owns the OIDC trust policy, so fixes to it land here with a version bump. 1.5.0 accepts
+# The github-role module owns the OIDC trust policy, so fixes to it land here with a version bump. It accepts
 # GitHub's immutable subject claims, mandatory since 2026-07-15 for repositories created, renamed or transferred.
+# 1.7.1 pins the organization and repository IDs in them when gh_org_id and gh_repo_id are set; left null,
+# they stay wildcards, as in 1.5.0.
 module "github_role" {
   source  = "registry.infrahouse.com/infrahouse/github-role/aws"
-  version = "1.5.0"
+  version = "1.7.1"
   providers = {
     aws = aws.cicd
   }
   gh_org_name          = var.gh_org_name
+  gh_org_id            = var.gh_org_id
   repo_name            = var.repo_name
+  gh_repo_id           = var.gh_repo_id
   role_name            = "${local.role_basename}-github"
   max_session_duration = var.max_session_duration
 }

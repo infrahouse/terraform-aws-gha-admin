@@ -14,7 +14,8 @@ for secure, credential-less authentication.
 ### GitHub Role (`ih-tf-{repo}-github`)
 
 - **Account**: CI/CD account
-- **Trust**: GitHub OIDC provider, scoped to a specific organization and repository
+- **Trust**: GitHub OIDC provider, scoped to a specific organization and repository; the immutable subject
+  pins their numeric IDs when `gh_org_id` and `gh_repo_id` are set
 - **Permissions**: Can only assume the admin and state-manager roles (plus any `allowed_arns`)
 - **Purpose**: Entry point for GitHub Actions — this is the role the workflow assumes via OIDC
 - **Created by**: the [github-role](https://registry.infrahouse.com/infrahouse/github-role/aws) submodule,
@@ -43,7 +44,8 @@ for secure, credential-less authentication.
 3. The GitHub role's trust policy validates:
     - The token comes from the GitHub OIDC provider
     - The `sub` claim matches the expected organization and repository, in either form GitHub issues:
-      the legacy `repo:<org>/<repo>:*` or the immutable `repo:<org>@<org_id>/<repo>@<repo_id>:*`
+      the legacy `repo:<org>/<repo>:*` or the immutable `repo:<org>@<org_id>/<repo>@<repo_id>:*`,
+      whose IDs are `gh_org_id` and `gh_repo_id` when set and wildcards otherwise
 4. With the GitHub role credentials, the workflow assumes:
     - The **state-manager role** to read/write Terraform state
     - The **admin role** to manage AWS resources

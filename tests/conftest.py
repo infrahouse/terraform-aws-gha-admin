@@ -88,7 +88,12 @@ def write_gha_module(
 
 
 def assert_github_trust(
-    iam_client, role_name: str, gh_org_name: str, repo_name: str
+    iam_client,
+    role_name: str,
+    gh_org_name: str,
+    repo_name: str,
+    gh_org_id: str = "*",
+    gh_repo_id: str = "*",
 ) -> None:
     """
     Check that the GitHub role trusts both forms of the repository's OIDC subject claim:
@@ -98,6 +103,8 @@ def assert_github_trust(
     :param role_name: Name of the GitHub role.
     :param gh_org_name: GitHub organization name.
     :param repo_name: Repository name.
+    :param gh_org_id: Organization ID expected in the immutable pattern; ``*`` when not pinned.
+    :param gh_repo_id: Repository ID expected in the immutable pattern; ``*`` when not pinned.
     """
     statement = iam_client.get_role(RoleName=role_name)["Role"][
         "AssumeRolePolicyDocument"
@@ -108,7 +115,7 @@ def assert_github_trust(
     assert sorted(subjects) == sorted(
         [
             f"repo:{gh_org_name}/{repo_name}:*",
-            f"repo:{gh_org_name}@*/{repo_name}@*:*",
+            f"repo:{gh_org_name}@{gh_org_id}/{repo_name}@{gh_repo_id}:*",
         ]
     )
 
